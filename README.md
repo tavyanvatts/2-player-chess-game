@@ -2,7 +2,7 @@
  
 A two-player chess game. The rules are written from scratch in C++, and a small Python (pygame) window draws the board.
 
-![Screenshot](sample.png)
+![Screenshot](Sample.png)
  
 ## Features
  

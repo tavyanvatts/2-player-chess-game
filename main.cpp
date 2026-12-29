@@ -50,6 +50,33 @@ bool valid(string from, string to, vector<vector<char>> &board)
         return false;
     return true;
 }
+
+bool isLegal(vector<vector<char>> &board, int r1, int c1, int r2, int c2)
+{
+    int dr = r2 - r1;
+    int dc = c2 - c1;
+    if (board[r1][c1] == 'n' || board[r1][c1] == 'N')
+    {
+        if (abs(dr) * abs(dc) == 2)
+            return true;
+    }
+    else if (board[r1][c1] == 'P' || board[r1][c1] == 'p')
+    {
+        int dir;
+        if (board[r1][c1] == 'P')
+            dir = -1;
+        else
+            dir = 1;
+        if (dc == 0 && dr == dir && board[r2][c2] == '.')
+            return true;
+        else if (dc == 0 && dr == 2 * dir && r1 == (dir == -1 ? 6 : 1) && board[r1 + dir][c1] == '.' && board[r2][c2] == '.')
+            return true;
+        else if (abs(dc) == 1 && dr == dir && board[r2][c2] != '.')
+            return true;
+    }
+    else return true;
+    return false;
+}
 int main()
 {
     vector<vector<char>> board(8, vector<char>(8));
@@ -73,7 +100,7 @@ int main()
         char target = board[row2][col2];
         bool ownPiece = whiteTurn ? isupper(piece) : islower(piece);
         bool ownTarget = whiteTurn ? isupper(target) : islower(target);
-        if (!ownPiece || ownTarget)
+        if (!ownPiece || ownTarget || !isLegal(board, row1, col1, row2, col2))
         {
             cout << "Invalid Move" << endl;
             continue;

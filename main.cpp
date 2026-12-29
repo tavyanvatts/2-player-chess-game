@@ -51,30 +51,102 @@ bool valid(string from, string to, vector<vector<char>> &board)
     return true;
 }
 
+bool pathclear(vector<vector<char>> &board, int r1, int c1, int r2, int c2)
+{
+    int stepR = (r2 > r1) - (r2 < r1);
+    int stepC = (c2 > c1) - (c2 < c1);
+    r1 += stepR; // move off the start square
+    c1 += stepC;
+    while (r1 != r2 || c1 != c2)
+    { // stop on reaching the target
+        if (board[r1][c1] != '.')
+            return false;
+        r1 += stepR;
+        c1 += stepC;
+    }
+    return true;
+}
+
 bool isLegal(vector<vector<char>> &board, int r1, int c1, int r2, int c2)
 {
     int dr = r2 - r1;
     int dc = c2 - c1;
-    if (board[r1][c1] == 'n' || board[r1][c1] == 'N')
+    char piece = tolower(board[r1][c1]);
+    bool straight = dr == 0 || dc == 0;
+    bool diagonal = abs(dr) == abs(dc);
+
+    if (piece == 'n')
+        return abs(dr) * abs(dc) == 2;
+    if (piece == 'k')
+        return abs(dr) <= 1 && abs(dc) <= 1;
+    if (piece == 'r')
+        return straight && pathclear(board, r1, c1, r2, c2);
+    if (piece == 'b')
+        return diagonal && pathclear(board, r1, c1, r2, c2);
+    if (piece == 'q')
+        return (straight || diagonal) && pathclear(board, r1, c1, r2, c2);
+    if (piece == 'p')
     {
-        if (abs(dr) * abs(dc) == 2)
-            return true;
+        int dir = board[r1][c1] == 'P' ? -1 : 1;
+        if (dc == 0 && dr == dir)
+            return board[r2][c2] == '.';
+        if (dc == 0 && dr == 2 * dir)
+            return r1 == (dir == -1 ? 6 : 1) && board[r1 + dir][c1] == '.' && board[r2][c2] == '.';
+        return abs(dc) == 1 && dr == dir && board[r2][c2] != '.';
     }
-    else if (board[r1][c1] == 'P' || board[r1][c1] == 'p')
-    {
-        int dir;
-        if (board[r1][c1] == 'P')
-            dir = -1;
-        else
-            dir = 1;
-        if (dc == 0 && dr == dir && board[r2][c2] == '.')
-            return true;
-        else if (dc == 0 && dr == 2 * dir && r1 == (dir == -1 ? 6 : 1) && board[r1 + dir][c1] == '.' && board[r2][c2] == '.')
-            return true;
-        else if (abs(dc) == 1 && dr == dir && board[r2][c2] != '.')
-            return true;
-    }
-    else return true;
+    return false;
+}
+bool inCheck(vector<vector<char>> &board, bool white)
+{
+    char king = white ? 'K' : 'k';
+    int kr = -1, kc = -1;
+
+    for (int r = 0; r < 8; r++)
+        for (int c = 0; c < 8; c++)
+            if (board[r][c] == king)
+            {
+                kr = r;
+                kc = c;
+            }
+    for (int r = 0; r < 8; r++)
+        for (int c = 0; c < 8; c++)
+        {
+            char p = board[r][c];
+            bool enemy = white ? islower(p) : isupper(p);
+            if (enemy && isLegal(board, r, c, kr, kc))
+                return true;
+        }
+
+    return false;
+}
+bool hasAnyMove(vector<vector<char>> &board, bool white)
+{
+    for (int r1 = 0; r1 < 8; r1++)
+        for (int c1 = 0; c1 < 8; c1++)
+        {
+            char piece = board[r1][c1];
+            if (!(white ? isupper(piece) : islower(piece)))
+                continue;
+
+            for (int r2 = 0; r2 < 8; r2++)
+                for (int c2 = 0; c2 < 8; c2++)
+                {
+                    char target = board[r2][c2];
+                    if (white ? isupper(target) : islower(target))
+                        continue;
+                    if (!isLegal(board, r1, c1, r2, c2))
+                        continue;
+
+                    board[r2][c2] = piece; // try
+                    board[r1][c1] = '.';
+                    bool safe = !inCheck(board, white);
+                    board[r1][c1] = piece; // undo
+                    board[r2][c2] = target;
+
+                    if (safe)
+                        return true;
+                }
+        }
     return false;
 }
 int main()
@@ -109,6 +181,14 @@ int main()
         board[row1][col1] = '.';
         whiteTurn = !whiteTurn;
         printBoard(board);
+        if (!hasAnyMove(board, whiteTurn))
+        {
+            if (inCheck(board, whiteTurn))
+                cout << "Checkmate! " << (whiteTurn ? "Black" : "White") << " wins" << endl;
+            else
+                cout << "Stalemate! It's a draw" << endl;
+            break;
+        }
         cout << endl;
     }
 }
